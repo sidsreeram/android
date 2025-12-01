@@ -1,0 +1,98 @@
+----activity_main.xml----
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <EditText
+        android:id="@+id/edtInr"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Enter Amount in INR"
+        android:inputType="numberDecimal" />
+
+    <Button
+        android:id="@+id/btnConvert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Convert to USD"
+        android:layout_marginTop="20dp" />
+
+    <Button
+        android:id="@+id/btnReset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Reset"
+        android:layout_marginTop="20dp" />
+
+    <TextView
+        android:id="@+id/txtResult"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Converted Value:"
+        android:textSize="20sp"
+        android:layout_marginTop="20dp" />
+
+</LinearLayout>
+
+
+----MainActivity.java-----
+
+package com.example.currencyconverter;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class MainActivity extends AppCompatActivity {
+
+    EditText edtInr;
+    Button btnConvert, btnReset;
+    TextView txtResult;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        edtInr = findViewById(R.id.edtInr);
+        btnConvert = findViewById(R.id.btnConvert);
+        btnReset = findViewById(R.id.btnReset);
+        txtResult = findViewById(R.id.txtResult);
+
+        // Convert Button
+        btnConvert.setOnClickListener(v -> {
+            String inrStr = edtInr.getText().toString();
+
+            if (inrStr.isEmpty()) {
+                edtInr.setError("Enter amount");
+                return;
+            }
+
+            double inr = Double.parseDouble(inrStr);
+            double usd = inr / 83.0; // Conversion
+
+            txtResult.setText("Converted Value: $" + usd);
+
+            Toast.makeText(MainActivity.this,
+                    "Converted Value: $" + usd,
+                    Toast.LENGTH_LONG).show();
+        });
+
+        // Reset Button
+        btnReset.setOnClickListener(v -> {
+            edtInr.setText("");
+            txtResult.setText("Converted Value:");
+
+            Toast.makeText(MainActivity.this,
+                    "All cleared.",
+                    Toast.LENGTH_SHORT).show();
+        });
+    }
+}

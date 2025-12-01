@@ -1,0 +1,220 @@
+-----activity_main.xml--------
+
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="20dp"
+    android:orientation="vertical">
+
+    <TextView
+        android:text="Enter Subject Marks"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="20dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <EditText
+        android:id="@+id/etMark1"
+        android:hint="Subject 1 Marks"
+        android:inputType="number"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="15dp"/>
+
+    <EditText
+        android:id="@+id/etMark2"
+        android:hint="Subject 2 Marks"
+        android:inputType="number"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="15dp"/>
+
+    <EditText
+        android:id="@+id/etMark3"
+        android:hint="Subject 3 Marks"
+        android:inputType="number"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"/>
+
+    <Button
+        android:id="@+id/btnResult"
+        android:text="Show Result"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+</LinearLayout>
+
+
+
+
+----MainActivity.java-------
+
+
+
+package com.example.studentmark;   // change if your package is different
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Toast;
+
+public class MainActivity extends AppCompatActivity {
+
+    EditText etMark1, etMark2, etMark3;
+    Button btnResult;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        etMark1 = findViewById(R.id.etMark1);
+        etMark2 = findViewById(R.id.etMark2);
+        etMark3 = findViewById(R.id.etMark3);
+        btnResult = findViewById(R.id.btnResult);
+
+        btnResult.setOnClickListener(v -> {
+            String s1 = etMark1.getText().toString().trim();
+            String s2 = etMark2.getText().toString().trim();
+            String s3 = etMark3.getText().toString().trim();
+
+            if (s1.isEmpty() || s2.isEmpty() || s3.isEmpty()) {
+                Toast.makeText(this, "Enter all three marks", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int m1 = Integer.parseInt(s1);
+            int m2 = Integer.parseInt(s2);
+            int m3 = Integer.parseInt(s3);
+
+            Intent i = new Intent(MainActivity.this, ResultActivity.class);
+            i.putExtra("m1", m1);
+            i.putExtra("m2", m2);
+            i.putExtra("m3", m3);
+            startActivity(i);
+        });
+    }
+}
+
+
+
+
+
+-----activity_result.xml-------
+
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:text="Student Result"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="20dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvTotal"
+        android:text="Total: "
+        android:textSize="18sp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"/>
+
+    <TextView
+        android:id="@+id/tvAverage"
+        android:text="Average: "
+        android:textSize="18sp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"/>
+
+    <TextView
+        android:id="@+id/tvGrade"
+        android:text="Grade: "
+        android:textSize="18sp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"/>
+
+    <Button
+        android:id="@+id/btnClear"
+        android:text="Clear"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+</LinearLayout>
+
+
+
+-----ResultActivity.java-----
+
+
+package com.example.studentmark;   // change if needed
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class ResultActivity extends AppCompatActivity {
+
+    TextView tvTotal, tvAverage, tvGrade;
+    Button btnClear;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_result);
+
+        tvTotal = findViewById(R.id.tvTotal);
+        tvAverage = findViewById(R.id.tvAverage);
+        tvGrade = findViewById(R.id.tvGrade);
+        btnClear = findViewById(R.id.btnClear);
+
+        // Get marks from Intent
+        int m1 = getIntent().getIntExtra("m1", 0);
+        int m2 = getIntent().getIntExtra("m2", 0);
+        int m3 = getIntent().getIntExtra("m3", 0);
+
+        int total = m1 + m2 + m3;
+        float avg = total / 3f;
+
+        String grade;
+        if (avg >= 90)      grade = "A+";
+        else if (avg >= 80) grade = "A";
+        else if (avg >= 70) grade = "B";
+        else if (avg >= 60) grade = "C";
+        else                grade = "Fail";
+
+        tvTotal.setText("Total: " + total);
+        tvAverage.setText("Average: " + avg);
+        tvGrade.setText("Grade: " + grade);
+
+        // CLEAR BUTTON – no menu
+        btnClear.setOnClickListener(v -> {
+            tvTotal.setText("");
+            tvAverage.setText("");
+            tvGrade.setText("");
+            Toast.makeText(ResultActivity.this, "Cleared", Toast.LENGTH_SHORT).show();
+        });
+    }
+}
+
+

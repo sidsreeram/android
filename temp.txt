@@ -1,0 +1,189 @@
+-----activity_main.xml--------
+
+
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <EditText
+        android:id="@+id/edtTemp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Enter Temperature"
+        android:inputType="numberDecimal" />
+
+    <RadioGroup
+        android:id="@+id/radioGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginTop="20dp">
+
+        <RadioButton
+            android:id="@+id/rbCtoF"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Celsius to Fahrenheit" />
+
+        <RadioButton
+            android:id="@+id/rbFtoC"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Fahrenheit to Celsius" />
+    </RadioGroup>
+
+    <Button
+        android:id="@+id/btnConvert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Convert"
+        android:layout_marginTop="20dp" />
+
+</LinearLayout>
+
+
+
+
+
+
+
+
+---------MainActivity.java------------
+
+
+
+
+
+
+package com.example.tempconverter;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+
+public class MainActivity extends AppCompatActivity {
+
+    EditText edtTemp;
+    RadioGroup radioGroup;
+    RadioButton rbCtoF, rbFtoC;
+    Button btnConvert;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        edtTemp = findViewById(R.id.edtTemp);
+        radioGroup = findViewById(R.id.radioGroup);
+        rbCtoF = findViewById(R.id.rbCtoF);
+        rbFtoC = findViewById(R.id.rbFtoC);
+        btnConvert = findViewById(R.id.btnConvert);
+
+        btnConvert.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String temp = edtTemp.getText().toString();
+
+                if (temp.isEmpty()) {
+                    edtTemp.setError("Enter a value");
+                    return;
+                }
+
+                // Determine which radio button is checked
+                String mode = rbCtoF.isChecked() ? "CtoF" : "FtoC";
+
+                Intent i = new Intent(MainActivity.this, SecondActivity.class);
+                i.putExtra("temp", temp);
+                i.putExtra("mode", mode);
+
+                startActivity(i);
+            }
+        });
+    }
+}
+
+
+
+
+----------activtiy_second.xml------------
+
+
+
+
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/txtResult"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Result:"
+        android:textSize="22sp"
+        android:layout_marginTop="20dp" />
+
+</LinearLayout>
+
+
+
+
+
+
+
+------------SecondActivity.java------------
+
+
+
+
+package com.example.tempconverter;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.os.Bundle;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class SecondActivity extends AppCompatActivity {
+
+    TextView txtResult;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_second);
+
+        txtResult = findViewById(R.id.txtResult);
+
+        String tempStr = getIntent().getStringExtra("temp");
+        String mode = getIntent().getStringExtra("mode");
+
+        double input = Double.parseDouble(tempStr);
+        double result;
+
+        if (mode.equals("CtoF")) {
+            // C → F : (C × 9/5) + 32
+            result = (input * 9 / 5) + 32;
+        } else {
+            // F → C : (F - 32) × 5/9
+            result = (input - 32) * 5 / 9;
+        }
+
+        txtResult.setText("Converted Value: " + result);
+
+        Toast.makeText(this, "Result: " + result, Toast.LENGTH_LONG).show();
+    }
+}
+

@@ -1,0 +1,148 @@
+----activity_main.xml-----
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <EditText
+        android:id="@+id/edtUnits"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Enter Units Consumed"
+        android:inputType="number" />
+
+    <Button
+        android:id="@+id/btnCalculate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Calculate Water Bill"
+        android:layout_marginTop="20dp" />
+
+</LinearLayout>
+
+----MainActivity.java-----
+
+package com.example.waterbillintent;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+
+public class MainActivity extends AppCompatActivity {
+
+    EditText edtUnits;
+    Button btnCalculate;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        edtUnits = findViewById(R.id.edtUnits);
+        btnCalculate = findViewById(R.id.btnCalculate);
+
+        btnCalculate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                String units = edtUnits.getText().toString();
+
+                if (units.isEmpty()) {
+                    edtUnits.setError("Enter units");
+                    return;
+                }
+
+                Intent i = new Intent(MainActivity.this, SecondActivity.class);
+                i.putExtra("units", units);
+                startActivity(i);
+            }
+        });
+    }
+}
+
+
+---activity_second.xml-----
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/txtResult"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="20sp"
+        android:text="Total Bill:"
+        android:layout_marginTop="20dp" />
+
+    <Button
+        android:id="@+id/btnBack"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Back"
+        android:layout_marginTop="30dp"/>
+</LinearLayout>
+
+
+------SecondActivity.java------
+
+package com.example.waterbillintent;
+
+import androidx.appcompat.app.AppCompatActivity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.Button;
+import android.widget.TextView;
+
+public class SecondActivity extends AppCompatActivity {
+
+    TextView txtResult;
+    Button btnBack;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_second);
+
+        txtResult = findViewById(R.id.txtResult);
+        btnBack = findViewById(R.id.btnBack);
+
+        // Get units from intent
+        String unitStr = getIntent().getStringExtra("units");
+        int units = Integer.parseInt(unitStr);
+
+        int bill = 0;
+
+        // Water bill calculation
+        if (units <= 100) {
+            bill = units * 5;
+        }
+        else if (units <= 250) {
+            bill = (100 * 5) + ((units - 100) * 10);
+        }
+        else {
+            bill = (100 * 5) + (150 * 10) + ((units - 250) * 20);
+        }
+
+        // Add meter charge
+        bill = bill + 75;
+
+        txtResult.setText("Total Water Bill = ₹" + bill);
+
+        // Back button
+        btnBack.setOnClickListener(v -> {
+            Intent i = new Intent(SecondActivity.this, MainActivity.class);
+            startActivity(i);
+            finish();
+        });
+    }
+}
+
