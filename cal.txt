@@ -1,185 +1,124 @@
-----activity_main.xml------
+package main
 
+import (
+	"bufio"
+	"fmt"
+	"net"
+	"strings"
+	"sync"
+)
 
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="20dp">
-
-    <EditText
-        android:id="@+id/num1"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="Enter Number 1"
-        android:inputType="number" />
-
-    <EditText
-        android:id="@+id/num2"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:hint="Enter Number 2"
-        android:inputType="number" />
-
-    <Button
-        android:id="@+id/btnSend"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Send to Next Activity"
-        android:layout_marginTop="20dp" />
-
-
-
-</LinearLayout>
-
-
------MainActivity.java-----
-
-
-package com.example.arithmeticintent;
-
-import androidx.appcompat.app.AppCompatActivity;
-import android.content.Intent;
-import android.os.Bundle;
-import android.view.View;
-import android.widget.Button;
-import android.widget.EditText;
-
-public class MainActivity extends AppCompatActivity {
-
-    EditText num1, num2;
-    Button btnSend;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        num1 = findViewById(R.id.num1);
-        num2 = findViewById(R.id.num2);
-        btnSend = findViewById(R.id.btnSend);
-
-        btnSend.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-
-                String n1 = num1.getText().toString();
-                String n2 = num2.getText().toString();
-
-                Intent i = new Intent(MainActivity.this, SecondActivity.class);
-                i.putExtra("value1", n1);
-                i.putExtra("value2", n2);
-
-                startActivity(i);
-            }
-        });
-    }
+type Server struct {
+	clients   map[string]net.Conn
+	mu        sync.Mutex // Protects the clients map
+	broadcast chan string
 }
 
-
------activity_second.xml-----
-
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="20dp">
-
-    <TextView
-        android:id="@+id/txtAdd"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="18sp"
-        android:layout_marginTop="10dp"/>
-
-    <TextView
-        android:id="@+id/txtSub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="18sp"
-        android:layout_marginTop="10dp"/>
-
-    <TextView
-        android:id="@+id/txtMul"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="18sp"
-        android:layout_marginTop="10dp"/>
-
-    <TextView
-        android:id="@+id/txtDiv"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="18sp"
-        android:layout_marginTop="10dp"/>
-    <Button
-        android:id="@+id/btnBack"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Back to Main Activity"
-        android:layout_marginTop="20dp" />
-
-
-</LinearLayout>
-
-----SecondActivity.java-----
-
-package com.example.arithmeticintent;
-
-import androidx.appcompat.app.AppCompatActivity;
-
-import android.content.Intent;
-import android.os.Bundle;
-import android.widget.Button;
-import android.widget.TextView;
-
-public class SecondActivity extends AppCompatActivity {
-
-    TextView txtAdd, txtSub, txtMul, txtDiv;
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_second);
-
-        txtAdd = findViewById(R.id.txtAdd);
-        txtSub = findViewById(R.id.txtSub);
-        txtMul = findViewById(R.id.txtMul);
-        txtDiv = findViewById(R.id.txtDiv);
-
-        // Get values from Intent
-        String a = getIntent().getStringExtra("value1");
-        String b = getIntent().getStringExtra("value2");
-
-        int n1 = Integer.parseInt(a);
-        int n2 = Integer.parseInt(b);
-
-        // Arithmetic operations
-        int add = n1 + n2;
-        int sub = n1 - n2;
-        int mul = n1 * n2;
-        String div = n2 != 0 ? String.valueOf((float)n1 / n2) : "Cannot divide by zero";
-
-        // Display results
-        txtAdd.setText("Addition: " + add);
-        txtSub.setText("Subtraction: " + sub);
-        txtMul.setText("Multiplication: " + mul);
-        txtDiv.setText("Division: " + div);
-
-        Button btnBack = findViewById(R.id.btnBack);
-
-        btnBack.setOnClickListener(v -> {
-            Intent i = new Intent(SecondActivity.this, MainActivity.class);
-            startActivity(i);
-            finish();
-        });
-
-    }
+func NewServer() *Server {
+	return &Server{
+		clients:   make(map[string]net.Conn),
+		broadcast: make(chan string, 10), // Buffered to prevent blocking
+	}
 }
 
+func main() {
+	server := NewServer()
+	listener, err := net.Listen("tcp", ":8080")
+	if err != nil {
+		fmt.Printf("Error starting server: %v\n", err)
+		return
+	}
+	defer listener.Close()
 
+	// Start the broadcaster goroutine
+	go server.broadcaster()
 
+	fmt.Println("Chat Server is running on port 8080...")
 
+	for {
+		conn, err := listener.Accept()
+		if err != nil {
+			continue
+		}
+		go server.handleClient(conn)
+	}
+}
+
+// Handles sending messages to everyone
+func (s *Server) broadcaster() {
+	for msg := range s.broadcast {
+		s.mu.Lock()
+		for _, conn := range s.clients {
+			fmt.Fprintln(conn, msg)
+		}
+		s.mu.Unlock()
+	}
+}
+
+func (s *Server) handleClient(conn net.Conn) {
+	defer conn.Close()
+	reader := bufio.NewReader(conn)
+
+	// 1. Initial Setup: Name Registration
+	fmt.Fprint(conn, "Enter your name: ")
+	name, _ := reader.ReadString('\n')
+	name = strings.TrimSpace(name)
+
+	s.mu.Lock()
+	if _, exists := s.clients[name]; exists || name == "" {
+		fmt.Fprintln(conn, "Name taken or invalid. Closing connection.")
+		s.mu.Unlock()
+		return
+	}
+	s.clients[name] = conn
+	s.mu.Unlock()
+
+	s.broadcast <- fmt.Sprintf(">>> %s has joined the chat", name)
+	
+	// Help Menu
+	fmt.Fprintf(conn, "Welcome %s!\n- /msg <user> <text> for PM\n- /quit to exit\n- Anything else for group chat\n", name)
+
+	// 2. Message Loop
+	for {
+		input, err := reader.ReadString('\n')
+		if err != nil {
+			break 
+		}
+
+		input = strings.TrimSpace(input)
+
+		if input == "/quit" {
+			break
+		} else if strings.HasPrefix(input, "/msg ") {
+			s.handlePrivateMessage(name, input)
+		} else {
+			s.broadcast <- fmt.Sprintf("[%s]: %s", name, input)
+		}
+	}
+
+	// 3. Cleanup on Exit
+	s.mu.Lock()
+	delete(s.clients, name)
+	s.mu.Unlock()
+	s.broadcast <- fmt.Sprintf("<<< %s has left the chat", name)
+}
+
+func (s *Server) handlePrivateMessage(sender string, input string) {
+	parts := strings.SplitN(input, " ", 3)
+	if len(parts) < 3 {
+		return
+	}
+
+	targetName := parts[1]
+	message := parts[2]
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if targetConn, ok := s.clients[targetName]; ok {
+		fmt.Fprintf(targetConn, "[PM from %s]: %s\n", sender, message)
+		fmt.Fprintf(s.clients[sender], "[PM to %s]: %s\n", targetName, message)
+	} else {
+		fmt.Fprintf(s.clients[sender], "User %s not found.\n", targetName)
+	}
+}
