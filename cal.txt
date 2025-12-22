@@ -21,6 +21,109 @@ func NewServer() *Server {
 	}
 }
 
+
+
+
+import socket
+import threading
+import queue
+
+class ChatServer:
+    def __init__(self, host='127.0.0.1', port=8080):
+        self.host = host
+        self.port = port
+        self.clients = {}  # Dictionary: { "username": socket_connection }
+        self.lock = threading.Lock() # Equivalent to sync.Mutex
+        self.broadcast_queue = queue.Queue() # Equivalent to chan string
+
+    def start(self):
+        # Create TCP Socket
+        server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        server_socket.bind((self.host, self.port))
+        server_socket.listen(5)
+        
+        print(f"Chat Server started on {self.host}:{self.port}...")
+
+        # Start the broadcaster thread (Equivalent to go server.broadcaster())
+        threading.Thread(target=self.broadcaster, daemon=True).start()
+
+        while True:
+            client_sock, addr = server_socket.accept()
+            # Start a thread for each client (Equivalent to go server.handleClient())
+            threading.Thread(target=self.handle_client, args=(client_sock,)).start()
+
+    def broadcaster(self):
+        """Worker thread to send group messages."""
+        while True:
+            msg = self.broadcast_queue.get()
+            with self.lock:
+                for name, sock in self.clients.items():
+                    try:
+                        sock.sendall(f"{msg}\n".encode())
+                    except:
+                        pass # Handle broken connections here if necessary
+
+    def handle_client(self, sock):
+        """Logic for individual client connection."""
+        try:
+            sock.sendall(b"Enter your name: ")
+            name = sock.recv(1024).decode().strip()
+
+            with self.lock:
+                if not name or name in self.clients:
+                    sock.sendall(b"Name taken or invalid. Closing.\n")
+                    sock.close()
+                    return
+                self.clients[name] = sock
+
+            self.broadcast_queue.put(f">>> {name} has joined the chat")
+            
+            help_msg = (f"Welcome {name}!\n"
+                        "- /msg <user> <text> for PM\n"
+                        "- /quit to exit\n")
+            sock.sendall(help_msg.encode())
+
+            while True:
+                data = sock.recv(1024).decode().strip()
+                if not data or data == "/quit":
+                    break
+
+                if data.startswith("/msg "):
+                    self.handle_private_message(name, data)
+                else:
+                    self.broadcast_queue.put(f"[{name}]: {data}")
+
+        except Exception as e:
+            print(f"Error handling client: {e}")
+        finally:
+            # Cleanup on disconnect
+            with self.lock:
+                if name in self.clients:
+                    del self.clients[name]
+            self.broadcast_queue.put(f"<<< {name} has left the chat")
+            sock.close()
+
+    def handle_private_message(self, sender, input_str):
+        parts = input_str.split(" ", 2)
+        if len(parts) < 3:
+            return
+
+        target_name = parts[1]
+        msg_content = parts[2]
+
+        with self.lock:
+            if target_name in self.clients:
+                target_sock = self.clients[target_name]
+                sender_sock = self.clients[sender]
+                target_sock.sendall(f"[PM from {sender}]: {msg_content}\n".encode())
+                sender_sock.sendall(f"[PM to {target_name}]: {msg_content}\n".encode())
+            else:
+                self.clients[sender].sendall(f"User {target_name} not found.\n".encode())
+
+if __name__ == "__main__":
+    server = ChatServer()
+    server.start()
+
 func main() {
 	server := NewServer()
 	listener, err := net.Listen("tcp", ":8080")
